@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cockpit — Métricas Essenciais</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,500&family=DM+Mono:wght@300;400&family=Lora:ital,wght@0,400;1,400&display=swap');
+
+:root {
+  --bg: #0f0e0c;
+  --surface: #1a1915;
+  --surface2: #222018;
+  --border: #2e2c27;
+  --gold: #c9a84c;
+  --gold-dim: #7a6330;
+  --text: #e8e2d4;
+  --text-dim: #8a8070;
+  --text-muted: #3e3c37;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Lora', Georgia, serif;
+  min-height: 100vh;
+  padding: 52px 32px 80px;
+}
+
+.wrap { max-width: 1080px; margin: 0 auto; }
+
+.hd {
+  margin-bottom: 40px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 24px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+  margin-bottom: 8px;
+}
+
+h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.7rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+h1 em { font-style: italic; color: var(--gold); }
+
+.saved {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.saved.show { opacity: 1; }
+
+/* SEMANA NAV */
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.week-nav button {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.week-nav button:hover { color: var(--gold); border-color: var(--gold-dim); }
+
+.week-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+/* TABLE */
+.tbl-wrap { overflow-x: auto; margin-bottom: 40px; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--border);
+  min-width: 700px;
+}
+
+thead tr {
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+}
+
+thead th {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 13px 16px;
+  text-align: left;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  transition: background 0.15s;
+}
+
+tbody tr:hover { background: var(--surface2); }
+tbody tr.filled { background: var(--surface); }
+
+td {
+  padding: 0;
+  vertical-align: middle;
+}
+
+td.td-num {
+  padding: 16px 12px;
+  text-align: center;
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--text-muted);
+  border-right: 1px solid var(--border);
+  width: 36px;
+  position: relative;
+}
+
+td.td-num::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--row-color, transparent);
+}
+
+td.td-metrica {
+  padding: 14px 16px;
+  border-right: 1px solid var(--border);
+  width: 200px;
+}
+
+.metrica-nome {
+  font-family: 'Playfair Display', serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+
+.metrica-desc {
+  font-family: 'Lora', serif;
+  font-size: 0.72rem;
+  font-style: italic;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+td.td-tipo {
+  padding: 10px 12px;
+  border-right: 1px solid var(--border);
+  width: 110px;
+}
+
+.tipo-badge {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.tipo-binaria  { color: #7ab8a0; background: rgba(122,184,160,0.1); }
+.tipo-contagem { color: #c9a84c; background: rgba(201,168,76,0.1); }
+.tipo-acumulada{ color: #a07ab8; background: rgba(160,122,184,0.1); }
+.tipo-bruto    { color: #7a9ab8; background: rgba(122,154,184,0.1); }
+.tipo-qualitat { color: #b8a07a; background: rgba(184,160,122,0.1); }
+
+td.td-valor, td.td-obs {
+  border-right: 1px solid var(--border);
+  padding: 0;
+}
+td.td-obs { border-right: none; }
+
+.cell-input {
+  width: 100%;
+  min-height: 56px;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 14px 16px;
+  font-family: 'Lora', Georgia, serif;
+  font-size: 0.85rem;
+  color: var(--text);
+  line-height: 1.5;
+  resize: none;
+  display: block;
+  transition: background 0.15s;
+}
+
+.cell-input::placeholder { color: var(--text-muted); font-style: italic; }
+.cell-input:focus { background: rgba(201,168,76,0.04); }
+
+/* ACUMULADO PANEL */
+.acumulado {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 20px 24px;
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 40px;
+}
+
+.acum-item { text-align: center; }
+
+.acum-val {
+  font-family: 'Playfair Display', serif;
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--gold);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.acum-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.acum-divider {
+  width: 1px;
+  height: 40px;
+  background: var(--border);
+  align-self: center;
+}
+
+/* HISTÓRICO */
+.hist-title {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.hist-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--border);
+}
+
+.hist-table th {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.56rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 10px 14px;
+  text-align: left;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+}
+
+.hist-table td {
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.hist-table tr:last-child td { border-bottom: none; }
+
+.hist-sim { color: #7ab87a; font-family: 'DM Mono', monospace; font-size: 0.65rem; }
+.hist-nao { color: #b87a7a; font-family: 'DM Mono', monospace; font-size: 0.65rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hd">
+    <div>
+      <div class="eyebrow">Cockpit de Criação · Área 07</div>
+      <h1>Métricas <em>Essenciais</em></h1>
+    </div>
+    <span class="saved" id="saved">Salvo</span>
+  </div>
+
+  <!-- SEMANA NAV -->
+  <div class="week-nav">
+    <button onclick="changeWeek(-1)">← Anterior</button>
+    <span class="week-label" id="weekLabel"></span>
+    <button onclick="changeWeek(1)">Próxima →</button>
+    <button onclick="goToday()" style="margin-left:8px">Semana atual</button>
+  </div>
+
+  <!-- PAINEL ACUMULADO -->
+  <div class="acumulado">
+    <div class="acum-item">
+      <div class="acum-val" id="acTotalSemanas">0</div>
+      <div class="acum-label">Semanas registradas</div>
+    </div>
+    <div class="acum-divider"></div>
+    <div class="acum-item">
+      <div class="acum-val" id="acConstancia">0</div>
+      <div class="acum-label">Ciclos consecutivos</div>
+    </div>
+    <div class="acum-divider"></div>
+    <div class="acum-item">
+      <div class="acum-val" id="acRoteiros">0</div>
+      <div class="acum-label">Roteiros concluídos</div>
+    </div>
+    <div class="acum-divider"></div>
+    <div class="acum-item">
+      <div class="acum-val" id="acVideos">0</div>
+      <div class="acum-label">Vídeos publicados</div>
+    </div>
+  </div>
+
+  <!-- TABELA SEMANAL -->
+  <div class="tbl-wrap">
+  <table id="mainTable">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Métrica</th>
+        <th>Tipo</th>
+        <th>Valor registrado</th>
+        <th>Observação qualitativa</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  </div>
+
+  <!-- HISTÓRICO -->
+  <div class="hist-title">Histórico de semanas</div>
+  <table class="hist-table" id="histTable">
+    <thead>
+      <tr>
+        <th>Semana</th>
+        <th>Publicou?</th>
+        <th>Roteiros</th>
+        <th>Ciclos</th>
+        <th>Visualizações</th>
+        <th>Observação</th>
+      </tr>
+    </thead>
+    <tbody id="histBody"></tbody>
+  </table>
+
+</div>
+
+<script>
+const METRICAS = [
+  {
+    num: '01',
+    nome: 'Constância de Publicação',
+    desc: 'Publicou na semana — sim ou não.',
+    tipo: 'Binária',
+    tipoCls: 'tipo-binaria',
+    color: '#7ab8a0',
+    placeholder: 'Sim / Não',
+    obsPlaceholder: 'Houve algum impedimento? Qual?',
+    key: 'constancia',
+  },
+  {
+    num: '02',
+    nome: 'Roteiros Concluídos',
+    desc: 'Quantos roteiros foram finalizados nesta semana.',
+    tipo: 'Contagem',
+    tipoCls: 'tipo-contagem',
+    color: '#c9a84c',
+    placeholder: 'Ex: 1',
+    obsPlaceholder: 'Algum roteiro travou? Por quê?',
+    key: 'roteiros',
+  },
+  {
+    num: '03',
+    nome: 'Ciclos Consecutivos',
+    desc: 'Semanas seguidas com vídeo publicado, sem interrupção.',
+    tipo: 'Acumulada',
+    tipoCls: 'tipo-acumulada',
+    color: '#a07ab8',
+    placeholder: 'Ex: 3',
+    obsPlaceholder: 'Reinicia a zero se houver interrupção.',
+    key: 'ciclos',
+  },
+  {
+    num: '04',
+    nome: 'Visualizações por Vídeo',
+    desc: 'Número bruto 7 dias após publicação.',
+    tipo: 'Bruto',
+    tipoCls: 'tipo-bruto',
+    color: '#7a9ab8',
+    placeholder: 'Ex: 142',
+    obsPlaceholder: 'Tendência em relação à semana anterior?',
+    key: 'views',
+  },
+  {
+    num: '05',
+    nome: 'Qualidade dos Comentários',
+    desc: 'Consumo passivo ou questionamento ativo?',
+    tipo: 'Qualitativa',
+    tipoCls: 'tipo-qualitat',
+    color: '#b8a07a',
+    placeholder: 'Passivo / Ativo / Misto',
+    obsPlaceholder: 'Descreva o comentário mais significativo…',
+    key: 'comentarios',
+  },
+];
+
+const KEY = 'cockpit_metricas_v1';
+let allData = JSON.parse(localStorage.getItem(KEY) || '{}');
+
+// Week management
+function getMonday(d) {
+  const date = new Date(d);
+  const day = date.getDay();
+  const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+  date.setDate(diff);
+  date.setHours(0,0,0,0);
+  return date;
+}
+
+let currentWeek = getMonday(new Date());
+
+function weekKey(d) {
+  return d.toISOString().slice(0,10);
+}
+
+function weekLabel(d) {
+  const end = new Date(d);
+  end.setDate(end.getDate() + 6);
+  const fmt = dt => dt.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+  return `Semana de ${fmt(d)} a ${fmt(end)}`;
+}
+
+function changeWeek(dir) {
+  currentWeek = new Date(currentWeek);
+  currentWeek.setDate(currentWeek.getDate() + dir * 7);
+  renderTable();
+}
+
+function goToday() {
+  currentWeek = getMonday(new Date());
+  renderTable();
+}
+
+let saveTimer;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    localStorage.setItem(KEY, JSON.stringify(allData));
+    const el = document.getElementById('saved');
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 1800);
+    updateAccumulado();
+    renderHistory();
+  }, 500);
+}
+
+function updateAccumulado() {
+  const weeks = Object.keys(allData).sort();
+  document.getElementById('acTotalSemanas').textContent = weeks.length;
+
+  // consecutive cycles
+  let maxConsec = 0, consec = 0;
+  weeks.forEach(w => {
+    const v = (allData[w]?.constancia || '').toLowerCase();
+    if (v === 'sim' || v === 's') { consec++; maxConsec = Math.max(maxConsec, consec); }
+    else if (v) { consec = 0; }
+  });
+  document.getElementById('acConstancia').textContent = maxConsec;
+
+  // roteiros total
+  let totalRot = 0;
+  weeks.forEach(w => { totalRot += parseInt(allData[w]?.roteiros || 0) || 0; });
+  document.getElementById('acRoteiros').textContent = totalRot;
+
+  // videos published
+  let totalVid = 0;
+  weeks.forEach(w => {
+    const v = (allData[w]?.constancia || '').toLowerCase();
+    if (v === 'sim' || v === 's') totalVid++;
+  });
+  document.getElementById('acVideos').textContent = totalVid;
+}
+
+function renderTable() {
+  document.getElementById('weekLabel').textContent = weekLabel(currentWeek);
+  const wk = weekKey(currentWeek);
+  const wData = allData[wk] || {};
+
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+
+  METRICAS.forEach(m => {
+    const tr = document.createElement('tr');
+    if (wData[m.key] || wData[m.key + '_obs']) tr.classList.add('filled');
+    tr.style.setProperty('--row-color', m.color);
+
+    // NUM
+    const tdNum = document.createElement('td');
+    tdNum.className = 'td-num';
+    tdNum.textContent = m.num;
+
+    // METRICA
+    const tdM = document.createElement('td');
+    tdM.className = 'td-metrica';
+    tdM.innerHTML = `<div class="metrica-nome">${m.nome}</div><div class="metrica-desc">${m.desc}</div>`;
+
+    // TIPO
+    const tdT = document.createElement('td');
+    tdT.className = 'td-tipo';
+    tdT.innerHTML = `<span class="tipo-badge ${m.tipoCls}">${m.tipo}</span>`;
+
+    // VALOR
+    const tdV = document.createElement('td');
+    tdV.className = 'td-valor';
+    const taV = document.createElement('textarea');
+    taV.className = 'cell-input';
+    taV.placeholder = m.placeholder;
+    taV.rows = 2;
+    taV.value = wData[m.key] || '';
+    taV.addEventListener('input', () => {
+      allData[wk] = allData[wk] || {};
+      allData[wk][m.key] = taV.value;
+      if (taV.value.trim()) tr.classList.add('filled'); else tr.classList.remove('filled');
+      scheduleSave();
+    });
+    tdV.appendChild(taV);
+
+    // OBS
+    const tdO = document.createElement('td');
+    tdO.className = 'td-obs';
+    const taO = document.createElement('textarea');
+    taO.className = 'cell-input';
+    taO.placeholder = m.obsPlaceholder;
+    taO.rows = 2;
+    taO.value = wData[m.key + '_obs'] || '';
+    taO.addEventListener('input', () => {
+      allData[wk] = allData[wk] || {};
+      allData[wk][m.key + '_obs'] = taO.value;
+      scheduleSave();
+    });
+    tdO.appendChild(taO);
+
+    tr.append(tdNum, tdM, tdT, tdV, tdO);
+    tbody.appendChild(tr);
+  });
+}
+
+function renderHistory() {
+  const weeks = Object.keys(allData).sort().reverse();
+  const tbody = document.getElementById('histBody');
+  tbody.innerHTML = '';
+
+  if (weeks.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="padding:16px;text-align:center;font-style:italic;color:var(--text-muted);font-size:0.8rem">Nenhuma semana registrada ainda.</td></tr>`;
+    return;
+  }
+
+  weeks.forEach(wk => {
+    const d = allData[wk];
+    const pub = (d?.constancia || '').toLowerCase();
+    const isPub = pub === 'sim' || pub === 's';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text-dim)">${wk}</td>
+      <td><span class="${isPub ? 'hist-sim' : (pub ? 'hist-nao' : '')}">${isPub ? '✓ Sim' : (pub ? '✗ Não' : '—')}</span></td>
+      <td style="font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text-dim)">${d?.roteiros || '—'}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text-dim)">${d?.ciclos || '—'}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text-dim)">${d?.views || '—'}</td>
+      <td style="font-size:0.78rem;color:var(--text-muted);font-style:italic">${d?.comentarios || '—'}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+renderTable();
+updateAccumulado();
+renderHistory();
+</script>
+</body>
+</html>
